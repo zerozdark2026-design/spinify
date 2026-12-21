@@ -39,7 +39,7 @@ async function wheelGif(u,e){
 const id=u.searchParams.get("id");if(!/^[a-f0-9]{36}$/.test(id||""))return new Response("Not found",{status:404});
 const row=await e.DB.prepare("SELECT tracks_json,winner_index,expires_at FROM spin_wheels WHERE id=?").bind(id).first();if(!row||row.expires_at<Date.now())return new Response("Not found",{status:404});
 const tracks=JSON.parse(row.tracks_json||"[]"),winner=Math.max(0,Math.min(tracks.length-1,row.winner_index||0));if(!tracks.length)return new Response("Not found",{status:404});
-const w=160,h=160,frames=18,pal=[[17,19,15],[200,241,105],[69,84,58],[230,229,215],[115,135,92],[166,182,140],[48,59,43],[240,240,232]],palette=new Uint8Array(768),bytes=[],put=(...a)=>bytes.push(...a),word=n=>put(n&255,(n>>8)&255),ascii=t=>put(...Array.from(t,c=>c.charCodeAt(0)));
+const w=160,h=160,frames=12,pal=[[17,19,15],[200,241,105],[69,84,58],[230,229,215],[115,135,92],[166,182,140],[48,59,43],[240,240,232]],palette=new Uint8Array(768),bytes=[],put=(...a)=>bytes.push(...a),word=n=>put(n&255,(n>>8)&255),ascii=t=>put(...Array.from(t,c=>c.charCodeAt(0)));
 for(let i=0;i<256;i++){const c=pal[i%pal.length];palette[i*3]=c[0];palette[i*3+1]=c[1];palette[i*3+2]=c[2]}
 ascii("GIF89a");word(w);word(h);put(0xF7,0,0);put(...palette);
 const step=Math.PI*2/tracks.length,target=((Math.PI*2-(winner+.5)*step)%(Math.PI*2)+Math.PI*2)%(Math.PI*2),baseAngles=new Float32Array(w*h),inside=new Uint8Array(w*h);
@@ -48,7 +48,7 @@ for(let f=0;f<frames;f++){const p=f/(frames-1),ease=1-Math.pow(1-p,3.4),angle=Ma
 for(let idx=0;idx<pixels.length;idx++){if(!inside[idx])continue;let a=baseAngles[idx]-angle;a=(a%(Math.PI*2)+Math.PI*2)%(Math.PI*2);const edge=a%step;pixels[idx]=Math.min(edge,step-edge)<.025?0:1+(Math.floor(a/step)%6)}
 for(let y=0;y<10;y++)for(let x=74-Math.floor(y*.55);x<86+Math.floor(y*.55);x++)pixels[y*w+x]=7;
 for(let y=73;y<87;y++)for(let x=73;x<87;x++){const dx=x-80,dy=y-80;if(dx*dx+dy*dy<7*7)pixels[y*w+x]=0}
-put(0x21,0xF9,4,0);word(10);put(0,0);put(0x2C,0,0,0,0);word(w);word(h);put(0);put(8);const compressed=lzwGif(pixels);for(let i=0;i<compressed.length;i+=255){const chunk=compressed.slice(i,i+255);put(chunk.length,...chunk)}put(0)}
+put(0x21,0xF9,4,0);word(12);put(0,0);put(0x2C,0,0,0,0);word(w);word(h);put(0);put(8);const compressed=lzwGif(pixels);for(let i=0;i<compressed.length;i+=255){const chunk=compressed.slice(i,i+255);put(chunk.length,...chunk)}put(0)}
 put(0x3B);return new Response(new Uint8Array(bytes),{headers:{"content-type":"image/gif","cache-control":"public, max-age=3600","access-control-allow-origin":"*"}});
 }
 function lzwGif(data){const CLEAR=256,END=257,dict=new Map(),bytes=[];let bitBuffer=0,bitCount=0,codeSize=9,next=258;const emit=code=>{bitBuffer|=code<<bitCount;bitCount+=codeSize;while(bitCount>=8){bytes.push(bitBuffer&255);bitBuffer>>>=8;bitCount-=8}};const reset=()=>{dict.clear();codeSize=9;next=258};emit(CLEAR);let prefix=data[0];for(let i=1;i<data.length;i++){const k=data[i],key=prefix*256+k,found=dict.get(key);if(found!==undefined){prefix=found;continue}emit(prefix);if(next<4096){dict.set(key,next++);if(next===(1<<codeSize)&&codeSize<12)codeSize++}else{emit(CLEAR);reset()}prefix=k}emit(prefix);emit(END);if(bitCount)bytes.push(bitBuffer&255);return bytes}
