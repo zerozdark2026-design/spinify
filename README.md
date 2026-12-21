@@ -7,7 +7,8 @@ A personal Spotify playlist roulette bot for Discord, powered by Cloudflare Work
 - Private playlist selection from each member's Spotify account.
 - Manual `/spin` only; no scheduled spins.
 - No repeats within a playlist cycle. A new cycle begins after every playable track has been selected.
-- Discord result embed with Spotify link and a browser wheel animation.
+- Public Song of the Day result in the Discord channel, with an animated wheel embedded directly in the message.
+- Private Spotify connection and playlist-management responses; only the spin result is public.
 - `/song`, `/history`, `/settings`, `/disconnect`, and `/help`.
 - AES-GCM encrypted access/refresh tokens in D1.
 - Discord HTTP Interactions signature verification.
