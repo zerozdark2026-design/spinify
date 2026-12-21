@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "spinify",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-21",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "spinify-production",
+      "database_id": "7a82c628-5d88-4605-afd9-ef3fe468c2ab"
+    }
+  ],
+  "vars": {
+    "DISCORD_APPLICATION_ID": "1584562232422047877",
+    "DISCORD_PUBLIC_KEY": "aa08a0d2eb3a6018c4514fdd9179474992c5407535013cb2593a1b2b13611769",
+    "SPOTIFY_CLIENT_ID": "a86fc8f1ef3a4c96a8510c8e2be73eb9"
+  }
+}
