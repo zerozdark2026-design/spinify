@@ -84,12 +84,13 @@ const used=await e.DB.prepare("SELECT track_id FROM spin_history WHERE discord_u
 const ids=new Set((used.results||[]).map(x=>x.track_id));let avail=all.filter(x=>!ids.has(x.id)),fresh=false;
 if(!avail.length){cycle++;fresh=true;avail=all}
 const win=avail[pick(avail.length)],list=avail.length<=18?avail.slice():[win,...shuffle(avail.filter(x=>x.id!==win.id)).slice(0,17)],wi=list.findIndex(x=>x.id===win.id),wid=rand();
-await e.DB.batch([
-e.DB.prepare("INSERT OR IGNORE INTO spin_cycles(discord_user_id,playlist_id,cycle_number) VALUES(?,?,?)").bind(id,pid,cycle),
-e.DB.prepare("INSERT INTO spin_history(discord_user_id,playlist_id,cycle_number,track_id,track_name,artist_name,album_art_url,spotify_url) VALUES(?,?,?,?,?,?,?,?)").bind(id,pid,cycle,win.id,win.name,win.artist,win.image,win.url),
-e.DB.prepare("INSERT INTO spin_wheels(id,discord_user_id,tracks_json,winner_index,winner_track_id,expires_at) VALUES(?,?,?,?,?,?)").bind(wid,id,JSON.stringify(list),wi,win.id,now+86400000),
+const writes=await e.DB.batch([
+e.DB.prepare("INSERT OR IGNORE INTO spin_cycles(discord_user_id,playlist_id,cycle_number) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM spotify_connections WHERE discord_user_id=?) AND EXISTS(SELECT 1 FROM user_settings WHERE discord_user_id=? AND selected_playlist_id=?)").bind(id,pid,cycle,id,id,pid),
+e.DB.prepare("INSERT INTO spin_history(discord_user_id,playlist_id,cycle_number,track_id,track_name,artist_name,album_art_url,spotify_url) SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM spotify_connections WHERE discord_user_id=?) AND EXISTS(SELECT 1 FROM user_settings WHERE discord_user_id=? AND selected_playlist_id=?)").bind(id,pid,cycle,win.id,win.name,win.artist,win.image,win.url,id,id,pid),
+e.DB.prepare("INSERT INTO spin_wheels(id,discord_user_id,tracks_json,winner_index,winner_track_id,expires_at) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM spotify_connections WHERE discord_user_id=?) AND EXISTS(SELECT 1 FROM user_settings WHERE discord_user_id=? AND selected_playlist_id=?)").bind(wid,id,JSON.stringify(list),wi,win.id,now+86400000,id,id,pid),
 e.DB.prepare("DELETE FROM spin_wheels WHERE expires_at<?").bind(now)
 ]);
+if(!writes[1]?.meta?.changes)throw user("Your Spotify connection or selected playlist changed while the wheel was preparing. Run /setup and try again.");
 return {allowed_mentions:{parse:[]},embeds:[{title:"🎵 Song of the Day",description:(fresh?"✨ New cycle started. Every track from the previous cycle has been played.\\n\\n":"")+"**"+safe(win.name)+"**\\n"+safe(win.artist)+"\\n\\n**Spun by <@"+id+">**",url:win.url,color:1947988,thumbnail:win.image?{url:win.image}:undefined,footer:{text:"Spinify • Cycle "+cycle+" • Picked from your playlist"}}],components:[{type:1,components:[{type:2,style:5,label:"Watch the wheel",url:"https://spinify.zerozdark2026.workers.dev/wheel?id="+wid},{type:2,style:5,label:"Listen on Spotify",url:win.url}]}]};
 }finally{await e.DB.prepare("DELETE FROM spin_locks WHERE discord_user_id=? AND playlist_id=?").bind(id,pid).run().catch(err=>console.error(JSON.stringify({event:"spin_lock_release_failed",error:String(err)})))}
 }
