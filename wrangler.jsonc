@@ -3,7 +3,9 @@
   "name": "spinify",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-21",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
   "workers_dev": true,
   "d1_databases": [
     {
@@ -16,5 +18,16 @@
     "DISCORD_APPLICATION_ID": "1584562232422047877",
     "DISCORD_PUBLIC_KEY": "aa08a0d2eb3a6018c4514fdd9179474992c5407535013cb2593a1b2b13611769",
     "SPOTIFY_CLIENT_ID": "a86fc8f1ef3a4c96a8510c8e2be73eb9"
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
   }
 }
