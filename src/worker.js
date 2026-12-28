@@ -74,7 +74,7 @@ function pick(n){if(!Number.isSafeInteger(n)||n<1)throw Error("Cannot choose fro
 async function spin(e,id){
 const s=await e.DB.prepare("SELECT selected_playlist_id FROM user_settings WHERE discord_user_id=?").bind(id).first();
 if(!s?.selected_playlist_id)throw user("Finish setup first with /setup.");
-const pid=s.selected_playlist_id,now=Date.now(),lock=await e.DB.prepare("INSERT INTO spin_locks(discord_user_id,playlist_id,expires_at) VALUES(?,?,?) ON CONFLICT(discord_user_id,playlist_id) DO UPDATE SET expires_at=excluded.expires_at WHERE spin_locks.expires_at<?").bind(id,pid,now+600000,now).run();
+const pid=s.selected_playlist_id,now=Date.now(),lock=await e.DB.prepare("INSERT INTO spin_locks(discord_user_id,playlist_id,expires_at) VALUES(?,?,?) ON CONFLICT(discord_user_id,playlist_id) DO UPDATE SET expires_at=excluded.expires_at WHERE spin_locks.expires_at<?").bind(id,pid,now+180000,now).run();
 if(!lock.meta?.changes)throw user("Your spin is already being prepared. Please wait a moment and try again.");
 try{
 const all=await getTracks(e,id,pid);if(!all.length)throw user("That playlist has no playable tracks.");
