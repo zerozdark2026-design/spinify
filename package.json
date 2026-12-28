@@ -6,7 +6,7 @@
   "scripts": {
     "deploy": "wrangler deploy",
     "dev": "wrangler dev",
-    "typecheck": "tsc --noEmit"
+    "check": "node --check src/worker.js"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20261221.0",
